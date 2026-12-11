@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Royalty Receiving Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--or:#f26522;--or2:#fff1e9;--navy:#14213d;--ink:#3b4a63;--mute:#6b7a90;--bg:#f3f5f8;--card:#fff;--line:#e3e8ef;--bad:#c0392b;--bad2:#fdecea;--ok:#1e7d4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header{background:var(--navy);color:#fff;padding:22px max(4vw,16px)}
+header h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em}
+header p{margin:4px 0 0;color:#c7d0de;font-size:14px}
+main{max-width:1280px;margin:0 auto;padding:20px max(4vw,16px) 60px;display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+h2{margin:0 0 12px;font-size:17px;color:var(--navy)}
+label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+input[type=text],input[type=number],input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy)}
+input:focus,button:focus-visible{outline:2px solid var(--or);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,3fr) repeat(4,minmax(0,1fr));gap:10px;align-items:end}
+@media(max-width:900px){.row{grid-template-columns:1fr 1fr}.row>:first-child{grid-column:1/-1}}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:10px 20px;cursor:pointer;min-height:42px}
+.pri{background:var(--or);color:#fff}.pri:disabled{opacity:.45;cursor:not-allowed}
+.sec{background:var(--or2);color:var(--or)}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#status{font-size:14px;color:var(--mute)}#status.err{color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:22px;color:var(--navy);font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mute)}
+.kpi.warn{border-color:#f3c3bd;background:var(--bad2)}.kpi.warn b{color:var(--bad)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{background:#f7f9fb;color:var(--navy);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
+td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.miss td{background:var(--bad2)}
+tfoot td{font-weight:700;color:var(--navy);background:#f7f9fb}
+.rate-in{width:96px;padding:6px 8px;font-size:14px;text-align:right}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.tabs button{background:#fff;border:1px solid var(--line);color:var(--ink);padding:8px 16px;min-height:38px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tbl-wrap{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.rem{color:var(--mute);font-size:12.5px;max-width:340px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.chip{display:inline-block;background:var(--or2);color:var(--or);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600}
+#out{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Royalty Receiving Generator</h1>
+  <p>Class-wise royalty % from Fee Demand vs Fee Royalty, applied to monthly collections in the DFR, consolidated per Admission No. + fee head + month.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Data source</h2>
+    <div class="row">
+      <div><label for="url">Published Google Sheet link (pubhtml)</label><input id="url" type="text" value="https://docs.google.com/spreadsheets/d/e/2PACX-1vT7uxN-WLnjod7JOw337LKZJnr8pAybTzdZ60tmkiOzQpc1XLyFQao2-e0dNxLJMBLu-ol5pZ3iHxCY/pubhtml"></div>
+      <div><label for="g-dem">Fee Demand gid</label><input id="g-dem" type="text" value="0"></div>
+      <div><label for="g-roy">Fee Royalty gid</label><input id="g-roy" type="text" value="1175807713"></div>
+      <div><label for="g-dfr">DFR gid</label><input id="g-dfr" type="text" value="1948611674"></div>
+      <div><label for="g-st">Student Data gid</label><input id="g-st" type="text" value="383830430"></div>
+    </div>
+    <div class="btns">
+      <button class="pri" id="load">Load from Google Sheet</button>
+      <span class="sec file" role="button" tabindex="0" style="border-radius:999px;padding:10px 20px;font-weight:600">Or upload .xlsx<input id="upl" type="file" accept=".xlsx,.xls"></span>
+      <span id="status"></span>
+    </div>
+    <p class="hint">Upload option: a workbook with sheets named Fee Demand, Fee Royalty (or Fee Royality), DFR and Student Data. The source data is never modified.</p>
+  </section>
+
+  <div id="out">
+    <section class="card">
+      <h2>2. Class-wise royalty %</h2>
+      <div class="scroll"><table id="rates"></table></div>
+      <p class="hint">Rows highlighted red are classes that appear in the DFR but have no rate in Fee Demand / Fee Royalty. Enter a % to include them; left blank, their royalty is 0 and they are listed in Exceptions.</p>
+    </section>
+
+    <section class="card">
+      <h2>3. Result</h2>
+      <div class="kpis" id="kpis"></div>
+      <div class="btns"><button class="pri" id="dl">Download Excel (one sheet per month)</button></div>
+    </section>
+
+    <section class="card">
+      <h2>4. Month-wise preview</h2>
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div style="max-width:360px;margin-bottom:10px"><input id="q" type="search" placeholder="Filter by admission no., name, class, receipt no."></div>
+      <div class="tbl-wrap"><table id="month"></table></div>
+    </section>
+  </div>
+</main>
+
+<script>
+/* Royalty core — pure functions, no DOM. */
+var RoyaltyCore = (function () {
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const HEADS = [
+    { key: 'MONTHLY FEE', label: 'Monthly Fee' },
+    { key: 'ADMISSION FEE', label: 'Admission Fee' }
+  ];
+
+  function parseCSV(t) {
+    const rows = []; let r = [], f = '', q = false;
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { r.push(f); f = ''; }
+      else if (ch === '\n') { r.push(f.replace(/\r$/, '')); rows.push(r); r = []; f = ''; }
+      else f += ch;
+    }
+    if (f || r.length) { r.push(f.replace(/\r$/, '')); rows.push(r); }
+    return rows.filter(x => x.some(c => String(c).trim() !== ''));
+  }
+  function toObjects(rows) {
+    const H = rows[0].map(h => String(h).trim());
+    return rows.slice(1).map(r => { const o = {}; H.forEach((h, i) => { o[h] = r[i] == null ? '' : String(r[i]).trim(); }); return o; });
+  }
+  const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[,₹\s]/g, '')); return isFinite(n) ? n : 0; };
+  const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+  const normId = v => String(v == null ? '' : v).trim().replace(/\.0+$/, '').toUpperCase();
+
+  // "Class 5", "Grade 5 A", "5th", "V" -> "Class 5"; Prep/Nursery kept as text
+  function normClass(g) {
+    const s = String(g || '').trim();
+    const m = s.match(/(?:class|grade)?\s*(\d{1,2})(?:st|nd|rd|th)?\b/i);
+    if (m && /^(class|grade)?\s*\d/i.test(s)) return 'Class ' + parseInt(m[1], 10);
+    return s.replace(/\s+[A-Z]$/, '');
+  }
+
+  // Dates: 16-Nov-2026, 16-Nov-26, 16/11/2026, 2026-11-16, Excel serial
+  function parseDate(v) {
+    if (v instanceof Date) return isNaN(v) ? null : new Date(v.getFullYear(), v.getMonth(), v.getDate());
+    const s = String(v || '').trim(); if (!s) return null;
+    let m = s.match(/^(\d{1,2})[-\/ ]([A-Za-z]{3})[A-Za-z]*[-\/ ](\d{2,4})$/);
+    if (m) { const mi = MONTHS.findIndex(x => x.toLowerCase() === m[2].toLowerCase()); let y = +m[3]; if (y < 100) y += 2000; return mi < 0 ? null : new Date(y, mi, +m[1]); }
+    m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+    if (m) { let y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1]); }
+    m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    if (/^\d{5}$/.test(s)) { const d = new Date(Date.UTC(1899, 11, 30) + (+s) * 864e5); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
+    return null;
+  }
+  const fmtDate = d => String(d.getDate()).padStart(2, '0') + '-' + MONTHS[d.getMonth()] + '-' + d.getFullYear();
+  const monthKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const monthLabel = k => { const [y, m] = k.split('-'); return MONTHS[+m - 1] + '-' + y; };
+
+  // Receipt sequence: numeric part first, then suffix ("15568" < "15568-A")
+  function receiptCmp(a, b) {
+    const pa = String(a).match(/^(\D*)(\d+)(.*)$/), pb = String(b).match(/^(\D*)(\d+)(.*)$/);
+    if (pa && pb) {
+      if (pa[1] !== pb[1]) return pa[1] < pb[1] ? -1 : 1;
+      if (+pa[2] !== +pb[2]) return +pa[2] - +pb[2];
+      return pa[3] < pb[3] ? -1 : pa[3] > pb[3] ? 1 : 0;
+    }
+    return String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0;
+  }
+
+  // Class-wise royalty % = Royalty / Demand, per fee head
+  function buildRates(demand, royalty) {
+    const rates = {};
+    const rIdx = {}; royalty.forEach(r => { rIdx[normClass(r.Class)] = r; });
+    demand.forEach(d => {
+      const c = normClass(d.Class); const r = rIdx[c]; rates[c] = {};
+      HEADS.forEach(h => {
+        const dem = num(d[h.key]), roy = r ? num(r[h.key]) : 0;
+        rates[c][h.key] = { demand: dem, royalty: roy, pct: dem > 0 && r ? roy / dem : null };
+      });
+    });
+    return rates;
+  }
+
+  /*
+   * dfr: array of objects (DFR sheet), students: array of objects, rates: from buildRates
+   * overrides: { 'Class 11': { 'MONTHLY FEE': 0.7 } } fractional
+   */
+  function compute(dfr, students, rates, overrides) {
+    overrides = overrides || {};
+    const exceptions = [];
+    const sIdx = {};
+    students.forEach(s => { const k = normId(s['Admission Number']); if (k) (sIdx[k] = sIdx[k] || []).push(s); });
+
+    const rateFor = (cls, head) => {
+      const o = overrides[cls] && overrides[cls][head];
+      if (o != null && o !== '' && isFinite(o)) return { pct: +o, src: 'Override' };
+      const r = rates[cls] && rates[cls][head];
+      return r && r.pct != null ? { pct: r.pct, src: 'Sheet' } : { pct: null, src: 'Missing' };
+    };
+
+    const groups = {};
+    let srcTotals = {}; HEADS.forEach(h => srcTotals[h.key] = 0);
+    dfr.forEach((row, i) => {
+      const id = normId(row['Admission Number']);
+      const d = parseDate(row['Receipt Date']);
+      HEADS.forEach(h => {
+        const amt = num(row[h.key]);
+        if (!amt) return;
+        srcTotals[h.key] += amt;
+        if (!id) { exceptions.push({ type: 'Missing Admission Number', row: i + 2, receipt: row['Receipt No.'], head: h.label, amount: amt }); return; }
+        if (!d) { exceptions.push({ type: 'Unreadable Receipt Date', row: i + 2, adm: id, receipt: row['Receipt No.'], value: row['Receipt Date'], head: h.label, amount: amt }); return; }
+        const mk = monthKey(d);
+        const gk = id + '|' + h.key + '|' + mk;
+        (groups[gk] = groups[gk] || { id, head: h, month: mk, tx: [] }).tx.push({ row: i + 2, date: d, rec: row['Receipt No.'], amt, cls: normClass(row.Grade), raw: row });
+      });
+    });
+
+    const byMonth = {};
+    Object.values(groups).forEach(g => {
+      g.tx.sort((a, b) => (a.date - b.date) || receiptCmp(a.rec, b.rec) || (a.row - b.row));
+      const first = g.tx[0];
+      const total = g.tx.reduce((s, t) => s + t.amt, 0);
+      const cls = first.cls;
+      const remarks = [];
+      const clsSet = [...new Set(g.tx.map(t => t.cls))];
+      if (clsSet.length > 1) remarks.push('Class differs across receipts (' + clsSet.join(', ') + '); first receipt class used');
+      const sameDay = g.tx.filter(t => +t.date === +first.date).length;
+      if (sameDay > 1) remarks.push(sameDay + ' receipts on first date; lowest receipt no. taken');
+
+      const sm = sIdx[g.id] || [];
+      let sd = null;
+      if (sm.length === 1) {
+        sd = sm[0];
+        const sc = normClass(sd.Grade);
+        if (sc !== cls) remarks.push('Student Data class is ' + sd.Grade);
+      } else if (sm.length > 1) remarks.push('Admission No. appears ' + sm.length + ' times in Student Data');
+      else remarks.push('Not in Student Data');
+
+      const rt = rateFor(cls, g.head.key);
+      if (rt.src === 'Missing') remarks.push('No royalty rate for ' + cls);
+      if (rt.src === 'Override') remarks.push('Royalty % entered manually');
+      const roy = rt.pct == null ? 0 : r2(total * rt.pct);
+
+      const rec = {
+        month: g.month,
+        adm: g.id,
+        name: first.raw.Name || (sd && sd['Name Of the Student']) || '',
+        father: first.raw['Father Name'] || (sd && sd['Fathers Name']) || '',
+        cls,
+        section: sd ? ((String(sd.Grade || '').match(/\s([A-Z])$/) || [])[1] || '') : '',
+        studentStatus: sd ? (sd['Status (Auto)'] || '') : '',
+        head: g.head.label,
+        firstDate: first.date,
+        firstRec: first.rec,
+        count: g.tx.length,
+        allRecs: g.tx.map(t => t.rec + ' (' + fmtDate(t.date) + ': ' + t.amt + ')').join('; '),
+        total: r2(total),
+        pct: rt.pct,
+        royalty: roy,
+        remarks: remarks.join(' | ')
+      };
+      (byMonth[g.month] = byMonth[g.month] || []).push(rec);
+    });
+
+    Object.values(byMonth).forEach(list => list.sort((a, b) =>
+      (a.firstDate - b.firstDate) || receiptCmp(a.firstRec, b.firstRec) || (a.head < b.head ? 1 : -1)));
+
+    return { byMonth, exceptions, srcTotals, groupCount: Object.keys(groups).length };
+  }
+
+  return { parseCSV, toObjects, buildRates, compute, normClass, parseDate, fmtDate, monthLabel, HEADS, num, r2, receiptCmp };
+})();
+if (typeof module !== 'undefined') module.exports = RoyaltyCore;
+
+</script>
+<script>
+{
+const C = RoyaltyCore;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr = n => n.toLocaleString('en-IN', {maximumFractionDigits: 2, minimumFractionDigits: 2});
+const inr0 = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthName = k => { const [y, m] = k.split('-'); return MONTHS_FULL[+m - 1] + ' ' + y; };
+
+let IN = null, RATES = null, RES = null, OVR = {}, CUR = null;
+
+function status(msg, err) { const s = $('status'); s.textContent = msg; s.className = err ? 'err' : ''; }
+
+async function loadSheet() {
+  const m = $('url').value.match(/\/spreadsheets\/d\/(e\/[\w-]+|[\w-]+)/);
+  if (!m) return status('That does not look like a Google Sheets link.', true);
+  const base = 'https://docs.google.com/spreadsheets/d/' + m[1] + (m[1].startsWith('e/') ? '/pub?output=csv&gid=' : '/export?format=csv&gid=');
+  status('Loading…');
+  try {
+    const get = async id => { const r = await fetch(base + encodeURIComponent($(id).value.trim())); if (!r.ok) throw new Error('HTTP ' + r.status + ' for gid ' + $(id).value); return C.toObjects(C.parseCSV(await r.text())); };
+    const [dem, roy, dfr, st] = await Promise.all(['g-dem', 'g-roy', 'g-dfr', 'g-st'].map(get));
+    start({dem, roy, dfr, st}, 'Google Sheet');
+  } catch (e) { status('Could not load: ' + e.message + '. Check the link is published to the web, or upload the workbook.', true); }
+}
+
+function loadFile(file) {
+  status('Reading ' + file.name + '…');
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const wb = XLSX.read(fr.result, {type: 'array', cellDates: true});
+      const find = re => { const n = wb.SheetNames.find(s => re.test(s.trim())); if (!n) throw new Error('No sheet matching ' + re); return XLSX.utils.sheet_to_json(wb.Sheets[n], {defval: '', raw: false, dateNF: 'dd-mmm-yyyy'}).map(o => { const r = {}; for (const k in o) r[k.trim()] = String(o[k]).trim(); return r; }); };
+      start({dem: find(/^fee\s*demand/i), roy: find(/^fee\s*roy/i), dfr: find(/^dfr/i), st: find(/^student/i)}, file.name);
+    } catch (e) { status('Could not read workbook: ' + e.message, true); }
+  };
+  fr.readAsArrayBuffer(file);
+}
+
+function start(data, src) {
+  const need = ['Admission Number', 'Receipt No.', 'Receipt Date', 'Grade', 'MONTHLY FEE', 'ADMISSION FEE'];
+  const miss = need.filter(c => !(c in (data.dfr[0] || {})));
+  if (miss.length) return status('DFR is missing column(s): ' + miss.join(', '), true);
+  IN = data; RATES = C.buildRates(data.dem, data.roy); OVR = {};
+  status('Loaded from ' + src + ': ' + data.dfr.length + ' DFR rows, ' + data.st.length + ' students.');
+  run(); $('out').style.display = 'grid'; $('out').style.gap = '18px';
+}
+
+function run() {
+  RES = C.compute(IN.dfr, IN.st, RATES, OVR);
+  drawRates(); drawKpis(); drawTabs();
+}
+
+function allClasses() {
+  const set = new Set(Object.keys(RATES));
+  IN.dfr.forEach(r => { if (C.num(r['MONTHLY FEE']) || C.num(r['ADMISSION FEE'])) set.add(C.normClass(r.Grade)); });
+  return [...set].sort((a, b) => (parseInt(a.replace(/\D/g, '')) || 99) - (parseInt(b.replace(/\D/g, '')) || 99) || a.localeCompare(b));
+}
+
+function drawRates() {
+  const pc = v => v == null ? '' : (v * 100).toFixed(3) + '%';
+  const rows = allClasses().map(c => {
+    const r = RATES[c] || {}; const mf = r['MONTHLY FEE'] || {}, af = r['ADMISSION FEE'] || {};
+    const missing = mf.pct == null || af.pct == null;
+    const inp = (h, cur) => cur != null ? pc(cur) : `<input class="rate-in" type="number" step="0.001" min="0" max="100" data-c="${esc(c)}" data-h="${h}" value="${OVR[c] && OVR[c][h] != null ? +(OVR[c][h] * 100).toFixed(4) : ''}" placeholder="%">`;
+    return `<tr class="${missing ? 'miss' : ''}"><td>${esc(c)}</td><td class="n">${mf.demand != null ? inr(mf.demand) : '—'}</td><td class="n">${mf.royalty != null ? inr(mf.royalty) : '—'}</td><td class="n">${inp('MONTHLY FEE', mf.pct)}</td><td class="n">${af.demand != null ? inr(af.demand) : '—'}</td><td class="n">${af.royalty != null ? inr(af.royalty) : '—'}</td><td class="n">${inp('ADMISSION FEE', af.pct)}</td></tr>`;
+  }).join('');
+  $('rates').innerHTML = `<thead><tr><th>Class</th><th class="n">Monthly Fee demand</th><th class="n">Monthly Fee royalty</th><th class="n">Monthly Fee royalty %</th><th class="n">Admission Fee demand</th><th class="n">Admission Fee royalty</th><th class="n">Admission Fee royalty %</th></tr></thead><tbody>${rows}</tbody>`;
+  $('rates').querySelectorAll('input').forEach(i => i.addEventListener('change', () => {
+    const c = i.dataset.c, h = i.dataset.h; OVR[c] = OVR[c] || {};
+    OVR[c][h] = i.value === '' ? null : (+i.value) / 100; run();
+  }));
+}
+
+function flat() { return Object.keys(RES.byMonth).sort().flatMap(k => RES.byMonth[k]); }
+
+function drawKpis() {
+  const all = flat();
+  const coll = all.reduce((s, x) => s + x.total, 0), roy = all.reduce((s, x) => s + x.royalty, 0);
+  const noRate = all.filter(x => x.pct == null), noRateAmt = noRate.reduce((s, x) => s + x.total, 0);
+  const src = RES.srcTotals['MONTHLY FEE'] + RES.srcTotals['ADMISSION FEE'];
+  const k = [
+    ['Collection considered', inr0(coll), Math.abs(coll - src) < 1 ? 'Matches DFR total' : 'DFR total ' + inr0(src)],
+    ['Royalty receivable', inr0(roy), Object.keys(RES.byMonth).length + ' months'],
+    ['Report rows', all.length.toLocaleString('en-IN'), all.filter(x => x.count > 1).length + ' consolidated from 2+ receipts'],
+    ['Collection with no rate', inr0(noRateAmt), noRate.length + ' rows, royalty set to 0', noRate.length > 0]
+  ];
+  $('kpis').innerHTML = k.map(([l, v, s, w]) => `<div class="kpi${w ? ' warn' : ''}"><span>${l}</span><b>${v}</b><span>${s}</span></div>`).join('');
+}
+
+function drawTabs() {
+  const ks = Object.keys(RES.byMonth).sort();
+  if (!ks.includes(CUR)) CUR = ks[0];
+  $('tabs').innerHTML = ks.map(k => `<button role="tab" aria-selected="${k === CUR}" data-k="${k}">${monthName(k)}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { CUR = b.dataset.k; drawTabs(); }));
+  drawMonth();
+}
+
+function drawMonth() {
+  const q = $('q').value.trim().toLowerCase();
+  const list = (RES.byMonth[CUR] || []).filter(x => !q || [x.adm, x.name, x.cls, x.firstRec, x.head].join(' ').toLowerCase().includes(q));
+  const tot = list.reduce((a, x) => [a[0] + x.total, a[1] + x.royalty], [0, 0]);
+  const body = list.slice(0, 600).map((x, i) => `<tr><td class="n">${i + 1}</td><td>${esc(x.adm)}</td><td>${esc(x.name)}</td><td>${esc(x.cls)}${x.section ? ' ' + esc(x.section) : ''}</td><td>${esc(x.head)}</td><td class="n">${C.fmtDate(x.firstDate)}</td><td>${esc(x.firstRec)}</td><td class="n">${x.count > 1 ? '<span class="chip">' + x.count + '</span>' : 1}</td><td class="n">${inr(x.total)}</td><td class="n">${x.pct == null ? '—' : (x.pct * 100).toFixed(3) + '%'}</td><td class="n">${inr(x.royalty)}</td><td class="rem">${esc(x.remarks)}</td></tr>`).join('');
+  $('month').innerHTML = `<thead><tr><th class="n">#</th><th>Adm. No.</th><th>Student</th><th>Class</th><th>Fee head</th><th class="n">First receipt date</th><th>First receipt no.</th><th class="n">Receipts</th><th class="n">Total collection</th><th class="n">Royalty %</th><th class="n">Royalty</th><th>Remarks</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="8">${list.length} rows${list.length > 600 ? ' (first 600 shown; Excel has all)' : ''}</td><td class="n">${inr(tot[0])}</td><td></td><td class="n">${inr(tot[1])}</td><td></td></tr></tfoot>`;
+}
+
+function download() {
+  const wb = XLSX.utils.book_new();
+  const ks = Object.keys(RES.byMonth).sort();
+  const fmt = (ws, cols, from, to) => { cols.forEach(([c, z]) => { for (let r = from; r <= to; r++) { const a = XLSX.utils.encode_cell({r, c}); if (ws[a] && ws[a].t !== 's') ws[a].z = z; } }); };
+
+  // Summary
+  const sum = [['Month', 'Students (Monthly Fee)', 'Monthly Fee collection', 'Monthly Fee royalty', 'Admission Fee entries', 'Admission Fee collection', 'Admission Fee royalty', 'Total collection', 'Total royalty', 'Rows consolidated (2+ receipts)', 'Collection with no rate']];
+  ks.forEach(k => {
+    const l = RES.byMonth[k], mf = l.filter(x => x.head === 'Monthly Fee'), af = l.filter(x => x.head === 'Admission Fee');
+    const s = (a, f) => C.r2(a.reduce((t, x) => t + x[f], 0));
+    sum.push([monthName(k), mf.length, s(mf, 'total'), s(mf, 'royalty'), af.length, s(af, 'total'), s(af, 'royalty'), s(l, 'total'), s(l, 'royalty'), l.filter(x => x.count > 1).length, s(l.filter(x => x.pct == null), 'total')]);
+  });
+  const n = sum.length; const tr = ['Total']; for (let c = 1; c < sum[0].length; c++) tr.push(sum.slice(1).reduce((t, r) => t + r[c], 0)); sum.push(tr.map((v, i) => i ? C.r2(v) : v));
+  const ws0 = XLSX.utils.aoa_to_sheet(sum); fmt(ws0, [[2, '#,##0.00'], [3, '#,##0.00'], [5, '#,##0.00'], [6, '#,##0.00'], [7, '#,##0.00'], [8, '#,##0.00'], [10, '#,##0.00']], 1, n);
+  ws0['!cols'] = sum[0].map((h, i) => ({wch: i ? 18 : 16}));
+  XLSX.utils.book_append_sheet(wb, ws0, 'Summary');
+
+  // Rates
+  const rr = [['Class', 'Monthly Fee demand', 'Monthly Fee royalty', 'Monthly Fee royalty %', 'Admission Fee demand', 'Admission Fee royalty', 'Admission Fee royalty %', 'Source']];
+  allClasses().forEach(c => {
+    const r = RATES[c] || {}, mf = r['MONTHLY FEE'] || {}, af = r['ADMISSION FEE'] || {}, o = OVR[c] || {};
+    const p = (x, h) => x.pct != null ? x.pct : (o[h] != null ? o[h] : '');
+    rr.push([c, mf.demand ?? '', mf.royalty ?? '', p(mf, 'MONTHLY FEE'), af.demand ?? '', af.royalty ?? '', p(af, 'ADMISSION FEE'), RATES[c] ? 'Fee Demand / Fee Royalty' : (o['MONTHLY FEE'] != null || o['ADMISSION FEE'] != null ? 'Entered manually' : 'No rate available')]);
+  });
+  const ws1 = XLSX.utils.aoa_to_sheet(rr); fmt(ws1, [[1, '#,##0.00'], [2, '#,##0.00'], [3, '0.000%'], [4, '#,##0.00'], [5, '#,##0.00'], [6, '0.000%']], 1, rr.length - 1);
+  ws1['!cols'] = rr[0].map(() => ({wch: 20}));
+  XLSX.utils.book_append_sheet(wb, ws1, 'Royalty Rates');
+
+  // Month sheets
+  const H = ['S.No', 'Admission No.', 'Student Name', 'Father Name', 'Class', 'Section', 'Fee Head', 'First Receipt Date', 'First Receipt No.', 'No. of Receipts', 'Receipts Consolidated', 'Total Monthly Collection', 'Royalty %', 'Royalty Receiving', 'Remarks'];
+  ks.forEach(k => {
+    const l = RES.byMonth[k];
+    const serial = d => (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / 864e5;
+    const aoa = [H].concat(l.map((x, i) => [i + 1, x.adm, x.name, x.father, x.cls, x.section, x.head, serial(x.firstDate), x.firstRec, x.count, x.allRecs, x.total, x.pct == null ? '' : x.pct, x.royalty, x.remarks]));
+    aoa.push(['', '', 'Total', '', '', '', '', '', '', l.reduce((t, x) => t + x.count, 0), '', C.r2(l.reduce((t, x) => t + x.total, 0)), '', C.r2(l.reduce((t, x) => t + x.royalty, 0)), '']);
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    fmt(ws, [[7, 'dd-mmm-yyyy'], [11, '#,##0.00'], [12, '0.000%'], [13, '#,##0.00']], 1, aoa.length - 1);
+    ws['!cols'] = [6, 12, 26, 26, 10, 8, 14, 14, 14, 10, 48, 16, 10, 16, 60].map(w => ({wch: w}));
+    ws['!autofilter'] = {ref: XLSX.utils.encode_range({s: {r: 0, c: 0}, e: {r: aoa.length - 2, c: H.length - 1}})};
+    XLSX.utils.book_append_sheet(wb, ws, monthName(k));
+  });
+
+  // Exceptions
+  const ex = [['Month', 'Admission No.', 'Student Name', 'Class', 'Fee Head', 'First Receipt No.', 'Total Monthly Collection', 'Royalty Receiving', 'Remarks']];
+  flat().filter(x => x.remarks).forEach(x => ex.push([monthName(x.month), x.adm, x.name, x.cls, x.head, x.firstRec, x.total, x.royalty, x.remarks]));
+  RES.exceptions.forEach(e => ex.push(['', e.adm || '', '', '', e.head || '', e.receipt || '', e.amount || '', '', e.type + ' (DFR row ' + e.row + (e.value ? ', value "' + e.value + '"' : '') + ')']));
+  const ws2 = XLSX.utils.aoa_to_sheet(ex); fmt(ws2, [[6, '#,##0.00'], [7, '#,##0.00']], 1, ex.length - 1);
+  ws2['!cols'] = [16, 12, 26, 10, 14, 14, 16, 16, 80].map(w => ({wch: w}));
+  XLSX.utils.book_append_sheet(wb, ws2, 'Exceptions');
+
+  const d = new Date();
+  XLSX.writeFile(wb, 'Royalty_Receiving_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.xlsx');
+}
+
+$('load').addEventListener('click', loadSheet);
+$('upl').addEventListener('change', e => e.target.files[0] && loadFile(e.target.files[0]));
+$('dl').addEventListener('click', download);
+$('q').addEventListener('input', drawMonth);
+}
+</script>
+</body>
+</html>
